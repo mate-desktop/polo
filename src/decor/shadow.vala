@@ -23,6 +23,9 @@ namespace Polo.Decor {
         /* Emitted when a piece's view is ready to place. */
         public signal void ready ();
 
+        /* Emitted when a piece's view that waited for its new frame moves. */
+        public signal void moved ();
+
         public Shadow (Backend.Server server) {
             this.server = server;
         }
@@ -75,6 +78,7 @@ namespace Polo.Decor {
             } else {
                 pieces[piece] = new Backend.PixelBuffer (server, rect.width * scale, rect.height * scale, scale);
                 pieces[piece].ready.connect (on_piece_ready);
+                pieces[piece].moved.connect (on_piece_moved);
             }
             int stride;
             unowned uint8[] pixels = pieces[piece].begin (out stride);
@@ -87,6 +91,10 @@ namespace Polo.Decor {
 
         private void on_piece_ready () {
             ready ();
+        }
+
+        private void on_piece_moved () {
+            moved ();
         }
 
         public void clear () {

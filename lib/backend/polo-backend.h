@@ -1203,7 +1203,8 @@ polo_backend_pixel_buffer_resize(PoloBackendPixelBuffer *buffer, int width,
 				 int height, int scale);
 
 /* The view moves once the last frame committed is shown, so a frame drawn for
- * the new position is never shown at the old one, nor the old at the new. */
+ * the new position is never shown at the old one, nor the old at the new.
+ * "moved" is emitted when a move that waited for its frame is made. */
 void
 polo_backend_pixel_buffer_set_position(PoloBackendPixelBuffer *buffer,
 				       double x, double y);

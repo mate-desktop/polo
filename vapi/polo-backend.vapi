@@ -1084,6 +1084,7 @@ namespace Polo {
             public void set_accepts_input (bool accepts);
 
             public signal void ready ();
+            public signal void moved ();
         }
 
         /* One window as task bars see it (zwlr_foreign_toplevel_manager_v1). */

@@ -83,6 +83,7 @@ namespace Polo.Shell {
             public double t = 0.0;
             public bool closing = false;
             public uint timer = 0;
+            public uint frames_idle = 0;
             public int64 last_usec = 0;
             public double pointer_x;
             public double pointer_y;
@@ -166,6 +167,7 @@ namespace Polo.Shell {
             grab.button.connect (on_button);
             grab.ended.connect (on_grab_ended);
             model.stack_changed.connect (rebuild);
+            desktop.frames_moved.connect (on_frames_moved);
             build ();
             start_timer ();
         }
@@ -441,6 +443,17 @@ namespace Polo.Shell {
             state.screens.remove_range (0, state.screens.length);
         }
 
+        private void on_frames_moved () {
+            if (state == null || state.frames_idle != 0) {
+                return;
+            }
+            state.frames_idle = GLib.Idle.add (() => {
+                state.frames_idle = 0;
+                rebuild ();
+                return GLib.Source.REMOVE;
+            });
+        }
+
         private void rebuild () {
             if (state == null || state.drag != null) {
                 return;
@@ -549,8 +562,12 @@ namespace Polo.Shell {
             var done = state;
             state = null;
             model.stack_changed.disconnect (rebuild);
+            desktop.frames_moved.disconnect (on_frames_moved);
             if (done.timer != 0) {
                 GLib.Source.remove (done.timer);
+            }
+            if (done.frames_idle != 0) {
+                GLib.Source.remove (done.frames_idle);
             }
             clear (done);
             if (done.grab != null) {

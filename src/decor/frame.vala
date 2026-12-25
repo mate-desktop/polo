@@ -67,6 +67,9 @@ namespace Polo.Decor {
         /* Emitted when an edge view is ready to place. */
         public signal void ready ();
 
+        /* Emitted when an edge view that waited for its new frame moves. */
+        public signal void moved ();
+
         public Frame (Backend.Server server, Decorations decorations) {
             this.server = server;
             this.decorations = decorations;
@@ -263,6 +266,7 @@ namespace Polo.Decor {
                 edges[edge] = new Backend.PixelBuffer (server, rect.width * scale, rect.height * scale, scale);
                 edges[edge].set_accepts_input (true);
                 edges[edge].ready.connect (on_edge_ready);
+                edges[edge].moved.connect (on_edge_moved);
             }
             int stride;
             unowned uint8[] pixels = edges[edge].begin (out stride);
@@ -279,6 +283,10 @@ namespace Polo.Decor {
 
         private void on_edge_ready () {
             ready ();
+        }
+
+        private void on_edge_moved () {
+            moved ();
         }
 
         public void clear () {

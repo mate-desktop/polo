@@ -100,6 +100,13 @@ namespace Polo.Shell {
             restack ();
         }
 
+        /* A frame or shadow piece reached the place it waited to move to. */
+        internal signal void frames_moved ();
+
+        internal void frame_moved () {
+            frames_moved ();
+        }
+
         private void on_decorations_changed () {
             foreach (var xdg in windows.get_values ()) {
                 xdg.decorations_changed ();

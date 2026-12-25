@@ -100,6 +100,7 @@ struct pb_buffer {
 
 enum {
 	SIGNAL_READY,
+	SIGNAL_MOVED,
 	N_SIGNALS,
 };
 
@@ -242,6 +243,7 @@ pixel_buffer_committed(struct wl_listener *listener, void *data)
 		self->move_pending = !front_shown(self);
 		polo_backend_view_set_position(self->view_handle, self->move_x,
 					       self->move_y);
+		g_signal_emit(self, signals[SIGNAL_MOVED], 0);
 	}
 
 	if (self->surface->buffer_ref.buffer &&
@@ -643,6 +645,9 @@ polo_backend_pixel_buffer_class_init(PoloBackendPixelBufferClass *klass)
 
 	object_class->dispose = polo_backend_pixel_buffer_dispose;
 	signals[SIGNAL_READY] = g_signal_new("ready", G_TYPE_FROM_CLASS(klass),
+					     G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+					     NULL, G_TYPE_NONE, 0);
+	signals[SIGNAL_MOVED] = g_signal_new("moved", G_TYPE_FROM_CLASS(klass),
 					     G_SIGNAL_RUN_LAST, 0, NULL, NULL,
 					     NULL, G_TYPE_NONE, 0);
 }

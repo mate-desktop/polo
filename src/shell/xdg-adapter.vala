@@ -224,6 +224,7 @@ namespace Polo.Shell {
             if (decor == null) {
                 decor = new Decor.Frame (desktop.server, desktop.decorations);
                 decor.ready.connect (desktop.frames_changed);
+                decor.moved.connect (desktop.frame_moved);
                 icon = new Decor.WindowIcon (desktop.decorations);
                 icon.changed.connect (refresh_frame);
                 reload_icon ();
@@ -283,6 +284,7 @@ namespace Polo.Shell {
                     }
                 }
                 kept_shadow.ready.disconnect (desktop.frames_changed);
+                kept_shadow.moved.disconnect (desktop.frame_moved);
                 shadow = null;
             }
             if (kept_decor != null) {
@@ -295,6 +297,7 @@ namespace Polo.Shell {
                     }
                 }
                 kept_decor.ready.disconnect (desktop.frames_changed);
+                kept_decor.moved.disconnect (desktop.frame_moved);
                 decor = null;
             }
             foreach (var view in toplevel.get_surface_tree_views ()) {
@@ -315,6 +318,7 @@ namespace Polo.Shell {
             if (decor != null) {
                 decor.clear ();
                 decor.ready.disconnect (desktop.frames_changed);
+                decor.moved.disconnect (desktop.frame_moved);
                 decor = null;
             }
             if (icon != null) {
@@ -329,6 +333,7 @@ namespace Polo.Shell {
             if (shadow != null) {
                 shadow.clear ();
                 shadow.ready.disconnect (desktop.frames_changed);
+                shadow.moved.disconnect (desktop.frame_moved);
                 shadow = null;
             }
         }
@@ -348,6 +353,7 @@ namespace Polo.Shell {
             if (shadow == null) {
                 shadow = new Decor.Shadow (desktop.server);
                 shadow.ready.connect (desktop.frames_changed);
+                shadow.moved.connect (desktop.frame_moved);
             }
             /* Focused windows use the large shadow. */
             var type = window.has_state (WindowState.ACTIVE) ? Marco.ShadowType.LARGE : Marco.ShadowType.MEDIUM;
