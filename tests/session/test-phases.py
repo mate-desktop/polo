@@ -429,6 +429,9 @@ def restarts():
         s.entry("req-clean", "X-MATE-Provides=filemanager", directory=applications,
                 exec_line=f"{crash} req-clean 0")
         s.entry("auto-clean", "X-MATE-AutoRestart=true", exec_line=f"{crash} auto-clean 0")
+        s.entry("gnome-crash", "X-GNOME-AutoRestart=true", exec_line=f"{crash} gnome-crash 3")
+        s.entry("mate-off", "X-MATE-AutoRestart=false", "X-GNOME-AutoRestart=true",
+                exec_line=f"{crash} mate-off 3")
         s.entry("plain", exec_line=f"{crash} plain 3")
         zenity = s.tmp + "/zenity"
         with open(zenity, "w") as f:
@@ -437,7 +440,8 @@ def restarts():
         s.path_prefix = s.tmp
         s.start()
         count = lambda name: s.lines().count("start " + name)
-        check(wait_for(lambda: count("req-crash") == 5 and count("auto-clean") == 5, 15),
+        check(wait_for(lambda: count("req-crash") == 5 and count("auto-clean") == 5
+                       and count("gnome-crash") == 5, 15),
               f"restarts: {s.lines()}")
         check(wait_for(lambda: os.path.exists(s.tmp + "/zenity-args"), 5), "nothing told the user")
         with open(s.tmp + "/zenity-args") as f:
@@ -447,6 +451,7 @@ def restarts():
         check(count("req-crash") == 5, "a required component restarted past the limit")
         check(count("auto-clean") == 5, "an app restarted past the limit")
         check(count("req-clean") == 1, "a required component that exited cleanly came back")
+        check(count("mate-off") == 1, "X-GNOME-AutoRestart overrode X-MATE-AutoRestart=false")
         check(count("plain") == 1, "an app with no AutoRestart came back")
         check(not os.path.exists(s.tmp + "/zenity-args"), "the user was told about an optional app")
     finally:

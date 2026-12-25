@@ -104,7 +104,9 @@ namespace Polo {
             saved_startup_id = optional_string (Autostart.STARTUP_ID_KEY);
             var phase_name = optional_string ("X-MATE-Autostart-Phase");
             phase = AutostartPhase.parse (phase_name);
-            autorestart = optional_boolean ("X-MATE-AutoRestart");
+            /* Orca sets only the GNOME key; mate-session falls back to it. */
+            var restart_key = raw_string ("X-MATE-AutoRestart") != null ? "X-MATE-AutoRestart" : "X-GNOME-AutoRestart";
+            autorestart = optional_boolean (restart_key);
             condition_string = optional_string ("AutostartCondition");
             monitor_condition ();
             if (phase == AutostartPhase.APPLICATION) {
