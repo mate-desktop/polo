@@ -172,6 +172,21 @@ color_from_string(const char *string, BgColor *color)
 	color->blue = pc.blue / 65535.0;
 }
 
+static guchar
+gradient_level(double primary, double secondary, double ratio)
+{
+	return (guchar)MIN((primary * (1 - ratio) + secondary * ratio) * 0x100,
+			   255.0);
+}
+
+/* Truncate like MateBG, but not below a whole level that x87 math misses
+ * by a rounding error. */
+static guint
+color_level(double value)
+{
+	return (guint)(value * 0xff + 1e-9);
+}
+
 static guchar *
 create_gradient(const BgColor *primary, const BgColor *secondary, int n_pixels)
 {
@@ -181,15 +196,12 @@ create_gradient(const BgColor *primary, const BgColor *secondary, int n_pixels)
 	for (i = 0; i < n_pixels; ++i) {
 		double ratio = (i + 0.5) / n_pixels;
 
-		result[3 * i + 0] = (guchar)((primary->red * (1 - ratio) +
-					      secondary->red * ratio) *
-					     0x100);
-		result[3 * i + 1] = (guchar)((primary->green * (1 - ratio) +
-					      secondary->green * ratio) *
-					     0x100);
-		result[3 * i + 2] = (guchar)((primary->blue * (1 - ratio) +
-					      secondary->blue * ratio) *
-					     0x100);
+		result[3 * i + 0] =
+			gradient_level(primary->red, secondary->red, ratio);
+		result[3 * i + 1] =
+			gradient_level(primary->green, secondary->green, ratio);
+		result[3 * i + 2] =
+			gradient_level(primary->blue, secondary->blue, ratio);
 	}
 	return result;
 }
@@ -247,9 +259,9 @@ draw_color_area(PoloBg *bg, GdkPixbuf *dest, int extent_width,
 
 	switch (bg->color_type) {
 	case POLO_BG_COLOR_SOLID:
-		pixel = ((guint)(bg->primary.red * 0xff) << 24) |
-			((guint)(bg->primary.green * 0xff) << 16) |
-			((guint)(bg->primary.blue * 0xff) << 8) | (0xff);
+		pixel = (color_level(bg->primary.red) << 24) |
+			(color_level(bg->primary.green) << 16) |
+			(color_level(bg->primary.blue) << 8) | 0xff;
 		gdk_pixbuf_fill(dest, pixel);
 		break;
 	case POLO_BG_COLOR_H_GRADIENT:

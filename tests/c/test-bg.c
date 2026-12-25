@@ -230,6 +230,39 @@ test_gradients(void)
 		g_assert_cmphex(at(b, x, 0), ==, at(whole, x + 10, 0));
 	g_free(whole.pixels);
 	g_free(b.pixels);
+
+	polo_bg_set_color(bg, POLO_BG_COLOR_H_GRADIENT, "#ff0000", "#ffffff");
+	f = draw(bg, 8, 2, 1, 0, 0, 8, 2);
+	for (int x = 0; x < 8; x++) {
+		int v = gradient(0, 255, x, 8);
+
+		g_assert_cmphex(at(f, x, 1), ==, rgb(255, v, v));
+	}
+	g_free(f.pixels);
+	polo_bg_unref(bg);
+}
+
+static void
+test_solid_levels(void)
+{
+	PoloBg *bg = polo_bg_new();
+
+	for (int v = 0; v < 256; v++) {
+		char *hex = g_strdup_printf("#%02x%02x%02x", v, v, 255 - v);
+		char *css = g_strdup_printf("rgb(%d,%d,%d)", v, v, 255 - v);
+		Frame f;
+
+		polo_bg_set_color(bg, POLO_BG_COLOR_SOLID, hex, NULL);
+		f = draw(bg, 1, 1, 1, 0, 0, 1, 1);
+		g_assert_cmphex(at(f, 0, 0), ==, rgb(v, v, 255 - v));
+		g_free(f.pixels);
+		polo_bg_set_color(bg, POLO_BG_COLOR_SOLID, css, NULL);
+		f = draw(bg, 1, 1, 1, 0, 0, 1, 1);
+		g_assert_cmphex(at(f, 0, 0), ==, rgb(v, v, 255 - v));
+		g_free(f.pixels);
+		g_free(hex);
+		g_free(css);
+	}
 	polo_bg_unref(bg);
 }
 
@@ -463,6 +496,7 @@ main(int argc, char **argv)
 	g_assert_nonnull(tmpdir);
 
 	g_test_add_func("/bg/solid", test_solid);
+	g_test_add_func("/bg/solid-levels", test_solid_levels);
 	g_test_add_func("/bg/css-colours", test_css_colours);
 	g_test_add_func("/bg/transparent-tile", test_transparent_tile);
 	g_test_add_func("/bg/gradients", test_gradients);
