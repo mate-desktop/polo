@@ -38,7 +38,6 @@ namespace Polo {
             GLib.Environment.set_variable ("DESKTOP_SESSION", "mate", true);
             GLib.Environment.set_variable ("XDG_MENU_PREFIX", "mate-", true);
             GLib.Environment.set_variable ("MATE_DESKTOP_SESSION_ID", "this-is-deprecated", true);
-            GLib.Environment.set_variable ("QT_QPA_PLATFORM", "wayland;xcb", true);
             GLib.Environment.set_variable ("MOZ_ENABLE_WAYLAND", "1", true);
             GLib.Environment.unset_variable ("GDK_BACKEND");
             GLib.Environment.set_variable ("XDG_CONFIG_DIRS",

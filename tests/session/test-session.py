@@ -197,6 +197,7 @@ def environment(polo):
     try:
         check(fakes.stdout.readline().strip() == "ready", "the fake services did not start")
         env = dict(base_env(tmp), GDK_BACKEND="x11", GTK_MODULES="first-module", XDG_MENU_PREFIX="old-",
+                   QT_QPA_PLATFORM="xcb",
                    DBUS_SYSTEM_BUS_ADDRESS=os.environ["DBUS_SESSION_BUS_ADDRESS"],
                    POLO_TEST_SETTINGS="org.mate.interface/accessibility=true")
         command = f"sh -c 'env > {child_file}.tmp; mv {child_file}.tmp {child_file}; exec sleep 3'"
@@ -208,7 +209,7 @@ def environment(polo):
                             ("XDG_SESSION_TYPE", "wayland"), ("DESKTOP_SESSION", "mate"),
                             ("XDG_MENU_PREFIX", "mate-"),
                             ("MATE_DESKTOP_SESSION_ID", "this-is-deprecated"),
-                            ("QT_QPA_PLATFORM", "wayland;xcb"), ("MOZ_ENABLE_WAYLAND", "1"),
+                            ("QT_QPA_PLATFORM", "xcb"), ("MOZ_ENABLE_WAYLAND", "1"),
                             ("WAYLAND_DISPLAY", "polo-session-test"),
                             ("GTK_MODULES", "first-module:gail:atk-bridge")):
             check(child.get(name) == value, f"{name} is {child.get(name)!r} in a child")
