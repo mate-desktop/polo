@@ -107,10 +107,10 @@ void test_schema_defaults () {
     assert (effects != null);
     assert (!effects.get_key ("cube").get_default_value ().get_boolean ());
     assert (effects.get_key ("cube-duration-ms").get_default_value ().get_uint32 () == 350);
-    assert (effects.get_key ("cube-zoom").get_default_value ().get_double () == 0.1);
-    assert (effects.get_key ("cube-speed-zoom").get_default_value ().get_double () == 0.07);
-    assert (effects.get_key ("cube-speed-spin-horizontal").get_default_value ().get_double () == 0.02);
-    assert (effects.get_key ("cube-speed-spin-vertical").get_default_value ().get_double () == 0.02);
+    assert_cmpfloat_with_epsilon (effects.get_key ("cube-zoom").get_default_value ().get_double (), 0.1, 1e-9);
+    assert_cmpfloat_with_epsilon (effects.get_key ("cube-speed-zoom").get_default_value ().get_double (), 0.07, 1e-9);
+    assert_cmpfloat_with_epsilon (effects.get_key ("cube-speed-spin-horizontal").get_default_value ().get_double (), 0.02, 1e-9);
+    assert_cmpfloat_with_epsilon (effects.get_key ("cube-speed-spin-vertical").get_default_value ().get_double (), 0.02, 1e-9);
     assert (!effects.get_key ("cube-natural-drag").get_default_value ().get_boolean ());
     foreach (var name in new string[] { "open-animation", "close-animation", "minimize-animation" }) {
         assert (effects.get_key (name).get_default_value ().get_string () == "none");

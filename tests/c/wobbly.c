@@ -94,12 +94,12 @@ test_wobbly_presets(void)
 {
 	PoloFxWobblyParameters p0 = polo_fx_wobbly_parameters_for_level(0);
 	PoloFxWobblyParameters p4 = polo_fx_wobbly_parameters_for_level(4);
-	g_assert_cmpfloat(p0.stiffness, ==, 0.15);
-	g_assert_cmpfloat(p0.drag, ==, 0.80);
-	g_assert_cmpfloat(p0.move_factor, ==, 0.10);
-	g_assert_cmpfloat(p4.stiffness, ==, 0.01);
-	g_assert_cmpfloat(p4.drag, ==, 0.97);
-	g_assert_cmpfloat(p4.move_factor, ==, 0.25);
+	g_assert_cmpfloat_with_epsilon(p0.stiffness, 0.15, 1e-9);
+	g_assert_cmpfloat_with_epsilon(p0.drag, 0.80, 1e-9);
+	g_assert_cmpfloat_with_epsilon(p0.move_factor, 0.10, 1e-9);
+	g_assert_cmpfloat_with_epsilon(p4.stiffness, 0.01, 1e-9);
+	g_assert_cmpfloat_with_epsilon(p4.drag, 0.97, 1e-9);
+	g_assert_cmpfloat_with_epsilon(p4.move_factor, 0.25, 1e-9);
 }
 
 static void

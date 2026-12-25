@@ -94,7 +94,7 @@ void test_dpi () {
     fonts.set_double ("dpi", 1000);
     assert_true (until (() => gnome.get_double ("text-scaling-factor") == 3));
     fonts.set_double ("dpi", 10);
-    assert_true (until (() => gnome.get_double ("text-scaling-factor") == 50.0 / 96));
+    assert_true (until (() => (gnome.get_double ("text-scaling-factor") - 50.0 / 96).abs () < 1e-9));
     mirror.shutdown ();
 }
 

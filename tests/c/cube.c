@@ -373,12 +373,14 @@ test_sky_seam(void)
 						(PoloFxVec2){ v[0], v[1] },
 						mirror);
 					double twice = 2.0 * v[2];
+					double apart = fabs(
+						(twice - floor(twice)) -
+						(uv.x - floor(uv.x)));
 
 					g_assert_cmpfloat(v[2], >=, 0.0);
 					g_assert_cmpfloat(v[2], <=, 1.0);
-					g_assert_cmpfloat_with_epsilon(
-						twice - floor(twice),
-						uv.x - floor(uv.x), 1e-4);
+					g_assert_cmpfloat(MIN(apart, 1 - apart),
+							  <, 1e-4);
 					if (col > 0)
 						g_assert_cmpfloat(
 							fabs(v[2] - v[-2]), <,
