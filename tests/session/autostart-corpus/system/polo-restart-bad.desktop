@@ -3,3 +3,4 @@ Type=Application
 Name=restart-bad
 Exec=stub
 X-MATE-AutoRestart=maybe
+X-GNOME-AutoRestart=true

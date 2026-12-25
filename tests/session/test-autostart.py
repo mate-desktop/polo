@@ -169,8 +169,10 @@ def main():
 
         restart = dict(line.split("\t")[:2] for line in result.stderr.splitlines() if "\t" in line)
         check(restart["polo-restart.desktop"] == "1", "X-MATE-AutoRestart was not read")
-        check(restart["polo-restart-gnome.desktop"] == "0", "X-GNOME-AutoRestart was read")
-        check(restart["polo-restart-bad.desktop"] == "0", "a bad X-MATE-AutoRestart was read")
+        check(restart["polo-restart-gnome.desktop"] == "1", "X-GNOME-AutoRestart was not read")
+        check(restart["orca-autostart.desktop"] == "1", "Orca would not be restarted")
+        check(restart["polo-restart-bad.desktop"] == "0",
+              "a bad X-MATE-AutoRestart did not win over X-GNOME-AutoRestart")
 
         live_file(dump, env, "if", "if-exists live-flag", "disabled 1", "changed 1", "changed 0")
         live_file(dump, env, "unless", "unless-exists live-flag", "disabled 0", "changed 0",
