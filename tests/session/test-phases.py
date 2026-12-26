@@ -240,12 +240,21 @@ def condition_stops():
         s.close()
 
 
+def alive(pid):
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
 def switched_off_and_on():
-    """A program switched off by its condition, as a screen reader is through
-    its setting, and on again while it is still ending."""
+    """Programs switched off by their condition, as a screen reader is through
+    its setting; two of them are switched on again while still ending, and
+    two ignore SIGTERM."""
     s = Session()
     try:
-        def program(name, ends):
+        def program(name, ends, *keys):
             path = f"{s.tmp}/{name}"
             handler = f'echo "term {name}" >> "{s.log}"' + ("; sleep 1; exit 0" if ends else "")
             with open(path, "w") as f:
@@ -256,20 +265,40 @@ echo "start {name}" >> "{s.log}"
 while :; do /usr/bin/sleep 0.1; done
 """)
             os.chmod(path, 0o755)
-            s.entry(name, f"AutostartCondition=if-exists {name}-on", exec_line=path)
+            s.entry(name, f"AutostartCondition=if-exists {name}-on", *keys, exec_line=path)
             open(f"{s.config}/{name}-on", "w").close()
 
+        def first_pid(name):
+            with open(f"{s.tmp}/{name}-pids") as f:
+                return f.read().split()[0]
+
         program("polite", True)
+        program("stubborn", False)
+        # A program killed after it was switched off is not restarted as a crash.
+        program("off", False, "X-MATE-AutoRestart=true")
         s.start()
-        check(wait_for(lambda: "start polite" in s.lines(), 15), f"never started: {s.lines()}")
-        os.unlink(f"{s.config}/polite-on")
+        check(wait_for(lambda: {"start polite", "start stubborn", "start off"} <= set(s.lines()), 15),
+              f"never started: {s.lines()}")
+        stubborn, off = first_pid("stubborn"), first_pid("off")
+        for name in ("polite", "stubborn", "off"):
+            os.unlink(f"{s.config}/{name}-on")
+        # polite takes a second to end: switch it on again while it does.
         check(wait_for(lambda: "term polite" in s.lines(), 5), f"switching off sent no SIGTERM: {s.lines()}")
         open(f"{s.config}/polite-on", "w").close()
+        check(wait_for(lambda: {"term stubborn", "term off"} <= set(s.lines()), 5),
+              f"switching off sent no SIGTERM: {s.lines()}")
+        open(f"{s.config}/stubborn-on", "w").close()
+        check(alive(stubborn), "a program ignoring SIGTERM was killed at once")
 
         check(wait_for(lambda: s.lines().count("start polite") == 2, 5),
               f"switched on while it was ending, it did not start again: {s.lines()}")
+        check(wait_for(lambda: s.lines().count("start stubborn") == 2, 10),
+              f"a program ignoring SIGTERM kept its successor from starting: {s.lines()}")
+        check(not alive(stubborn), "the program ignoring SIGTERM still runs beside its successor")
+        check(wait_for(lambda: not alive(off), 10), "a program switched off and ignoring SIGTERM survived")
         time.sleep(SETTLE)
-        check(s.lines().count("start polite") == 2, f"started too often: {s.lines()}")
+        counts = [s.lines().count(f"start {name}") for name in ("polite", "stubborn", "off")]
+        check(counts == [2, 2, 1], f"started too often or too rarely: {s.lines()}")
     finally:
         s.close()
 
