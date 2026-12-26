@@ -7,6 +7,8 @@ namespace Polo {
     public class SessionPhases : GLib.Object {
         private const string SCHEMA = "org.mate.polo.session";
         private const int DEFAULT_TIMEOUT = 10;
+        /* As long as Polo gives its children when the session ends. */
+        private const uint WITHDRAW_SECONDS = 5;
 
         private const AutostartPhase[] ORDER = {
             AutostartPhase.INITIALIZATION, AutostartPhase.WINDOW_MANAGER, AutostartPhase.PANEL,
@@ -204,10 +206,26 @@ namespace Polo {
             var process = processes.lookup (app);
             if (condition && process == null) {
                 launch (app);
-            } else if (!condition && process != null) {
+            } else if (!condition && process != null && !withdrawn.contains (process)) {
                 withdrawn.add (process);
                 process.send_signal (GLib.ProcessSignal.TERM);
+                kill_later (app, process);
             }
+        }
+
+        /* A program that ignores SIGTERM, such as a hung screen reader, would otherwise keep its
+         * place, and switching it on again would start nothing. */
+        private void kill_later (AutostartApp app, GLib.Subprocess process) {
+            uint timer = 0;
+            timer = GLib.Timeout.add_seconds (WITHDRAW_SECONDS, () => {
+                timers.remove (timer);
+                if (processes.lookup (app) == process) {
+                    Logging.scope (LogDomain.POLO).info ("%s did not end after SIGTERM: killing it", app.id);
+                    process.force_exit ();
+                }
+                return GLib.Source.REMOVE;
+            });
+            timers.add (timer);
         }
 
         private int launch (AutostartApp app) {
