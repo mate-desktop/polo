@@ -240,6 +240,40 @@ def condition_stops():
         s.close()
 
 
+def switched_off_and_on():
+    """A program switched off by its condition, as a screen reader is through
+    its setting, and on again while it is still ending."""
+    s = Session()
+    try:
+        def program(name, ends):
+            path = f"{s.tmp}/{name}"
+            handler = f'echo "term {name}" >> "{s.log}"' + ("; sleep 1; exit 0" if ends else "")
+            with open(path, "w") as f:
+                f.write(f"""#!/bin/sh
+trap '{handler}' TERM
+echo $$ >> "{s.tmp}/{name}-pids"
+echo "start {name}" >> "{s.log}"
+while :; do /usr/bin/sleep 0.1; done
+""")
+            os.chmod(path, 0o755)
+            s.entry(name, f"AutostartCondition=if-exists {name}-on", exec_line=path)
+            open(f"{s.config}/{name}-on", "w").close()
+
+        program("polite", True)
+        s.start()
+        check(wait_for(lambda: "start polite" in s.lines(), 15), f"never started: {s.lines()}")
+        os.unlink(f"{s.config}/polite-on")
+        check(wait_for(lambda: "term polite" in s.lines(), 5), f"switching off sent no SIGTERM: {s.lines()}")
+        open(f"{s.config}/polite-on", "w").close()
+
+        check(wait_for(lambda: s.lines().count("start polite") == 2, 5),
+              f"switched on while it was ending, it did not start again: {s.lines()}")
+        time.sleep(SETTLE)
+        check(s.lines().count("start polite") == 2, f"started too often: {s.lines()}")
+    finally:
+        s.close()
+
+
 def x11_components():
     s = Session("org.mate.polo.session/x11-components=['by-id','x-mark','bash'];"
                 "org.mate.polo.session/trusted-components=['bash','sh']")
@@ -528,6 +562,7 @@ def main():
     order_and_wait()
     stuck_phase_times_out()
     condition_stops()
+    switched_off_and_on()
     required_and_allowed_program()
     x11_components()
     x11_defaults()
