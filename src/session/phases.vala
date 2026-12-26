@@ -248,8 +248,15 @@ namespace Polo {
                 processes.remove (app);
             }
             settled (pid);
-            if (!withdrawn.remove (process) && !stopped) {
+            bool was_withdrawn = withdrawn.remove (process);
+            if (stopped) {
+                return;
+            }
+            if (!was_withdrawn) {
                 maybe_restart (app, process);
+            } else if (!processes.contains (app) && !app.is_disabled () && !app.is_conditionally_disabled ()) {
+                /* Switched on again while it was ending. */
+                launch (app);
             }
         }
 
