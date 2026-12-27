@@ -225,9 +225,11 @@ main(int argc, char **argv)
 	expect(h, 1, 256, 384, YELLOW, "the left monitor kept its picture");
 	expect(h, 0, 256, 384, RED, "the shared output kept its picture");
 
-	harness_set_setting(h, OWN_LEFT, "use-shared", "true");
-	harness_set_setting(h, "org.mate.background", "picture-options",
-			    "'stretched'");
+	/* All at once: Polo draws the slideshow once, for the output that
+	 * joins it and for the new picture. */
+	polo_test_v1_set_setting(h->test, OWN_LEFT, "use-shared", "true");
+	polo_test_v1_set_setting(h->test, "org.mate.background",
+				 "picture-options", "'stretched'");
 	snprintf(value, sizeof value, "'%s'", show);
 	harness_set_setting(h, "org.mate.background", "picture-filename",
 			    value);

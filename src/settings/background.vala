@@ -587,10 +587,7 @@ namespace Polo.Settings {
                 job.buffer.commit ();
             }
             place_all ();
-            if (redraw_pending) {
-                redraw_pending = false;
-                redraw ();
-            } else if (timeout != uint.MAX) {
+            if (timeout != uint.MAX) {
                 if (slideshow_timer != 0) {
                     GLib.Source.remove (slideshow_timer);
                 }
@@ -600,6 +597,10 @@ namespace Polo.Settings {
                     redraw ();
                     return GLib.Source.REMOVE;
                 });
+            }
+            if (redraw_pending) {
+                redraw_pending = false;
+                redraw ();
             }
         }
     }
