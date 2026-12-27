@@ -72,6 +72,7 @@ struct _PoloBg {
 
 	gboolean slideshow_tried;
 	SlideShow *slideshow;
+	double slideshow_time;
 	guint timeout;
 };
 
@@ -540,9 +541,9 @@ now(void)
 }
 
 static Slide *
-get_current_slide(SlideShow *show, double *alpha)
+get_current_slide(SlideShow *show, double time, double *alpha)
 {
-	double delta = fmod(now() - show->start_time, show->total_duration);
+	double delta = fmod(time - show->start_time, show->total_duration);
 	double elapsed = 0;
 	GList *list;
 
@@ -886,11 +887,12 @@ get_pixbuf_for_size(PoloBg *bg, gint best_width, gint best_height)
 	if (!bg->slideshow_tried) {
 		bg->slideshow_tried = TRUE;
 		bg->slideshow = read_slideshow_file(bg->filename);
+		bg->slideshow_time = now();
 	}
 	if (!bg->slideshow)
 		return NULL;
 
-	slide = get_current_slide(bg->slideshow, &alpha);
+	slide = get_current_slide(bg->slideshow, bg->slideshow_time, &alpha);
 	bg->timeout = (guint)get_slide_timeout(slide);
 	size = find_best_size(slide->file1, best_width, best_height);
 	if (!size)

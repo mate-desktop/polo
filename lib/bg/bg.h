@@ -41,7 +41,9 @@ typedef enum {
 typedef struct _PoloBg PoloBg;
 
 /* A background description; immutable once drawing starts, safe to draw
- * from one worker thread at a time. Reference counted. */
+ * from one worker thread at a time. The first draw picks a slideshow's
+ * slide; every output drawn from the description shows it. Reference
+ * counted. */
 PoloBg *
 polo_bg_new(void);
 

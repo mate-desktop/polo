@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Exercises MateBG-compatible background drawing with generated images:
- * colours, gradients, placement, tiling and slideshows, and pictures decoded
- * once for every background that shows them.
+ * colours, gradients, placement, tiling and slideshows, one slide for all
+ * outputs of a draw, and pictures decoded once for every background that
+ * shows them.
  */
 
 #include <math.h>
@@ -439,6 +440,28 @@ test_slideshow(void)
 	}
 }
 
+/* The slide changes between the draws of two outputs: both show the first. */
+static void
+test_slide_change_between_outputs(void)
+{
+	g_autofree char *red = make_solid_image("before.png", 255, 0, 0);
+	g_autofree char *blue = make_solid_image("after.png", 0, 0, 255);
+	g_autofree char *show =
+		make_slideshow("change.xml", time(NULL) - 8, red, blue);
+	PoloBg *bg = image_bg(show, POLO_BG_PLACEMENT_FILL_SCREEN);
+	Frame f;
+
+	f = draw(bg, 4, 4, 1, 0, 0, 8, 4);
+	g_assert_cmphex(at(f, 1, 1), ==, RED);
+	g_free(f.pixels);
+	g_usleep(2500000); /* the first slide ends 10 s after the start */
+	f = draw(bg, 4, 4, 1, 4, 0, 8, 4);
+	g_assert_cmphex(at(f, 1, 1), ==, RED);
+	g_assert_cmpuint(polo_bg_get_timeout(bg), ==, 10);
+	g_free(f.pixels);
+	polo_bg_unref(bg);
+}
+
 static void
 test_shared_decode(void)
 {
@@ -502,6 +525,8 @@ main(int argc, char **argv)
 	g_test_add_func("/bg/gradients", test_gradients);
 	g_test_add_func("/bg/placements", test_placements);
 	g_test_add_func("/bg/slideshow", test_slideshow);
+	g_test_add_func("/bg/slide-change-between-outputs",
+			test_slide_change_between_outputs);
 	g_test_add_func("/bg/shared-decode", test_shared_decode);
 	status = g_test_run();
 
