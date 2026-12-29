@@ -6,7 +6,9 @@
  * clipboard keeper: a client sets the selection, the keeper copies it, the
  * client destroys its source (so the keeper's copy becomes the selection),
  * then a new client source replaces the copy. Polo must survive every round
- * and a reader must get the latest text.
+ * and a reader must get the latest text. The keeper copies one type: text
+ * where the first type is of use only to the program that copied, and the
+ * first type of copied files.
  *
  *   test-clipboard-handover POLO
  */
@@ -24,7 +26,8 @@
 
 static struct wl_data_device_manager *manager;
 static struct wl_data_offer *selection;
-static char contents[64];
+static char contents[64], types[256];
+static bool sent;
 
 static void
 global(void *data, struct wl_registry *registry, uint32_t name,
@@ -61,6 +64,15 @@ source_send(void *data, struct wl_data_source *source, const char *mime,
 	close(fd);
 }
 
+/* The data of each type is its name. */
+static void
+source_send_type(void *data, struct wl_data_source *source, const char *mime,
+		 int32_t fd)
+{
+	source_send((void *)mime, source, mime, fd);
+	sent = true;
+}
+
 static void
 source_cancelled(void *data, struct wl_data_source *source)
 {
@@ -72,10 +84,31 @@ static const struct wl_data_source_listener source_listener = {
 	.cancelled = source_cancelled,
 };
 
+static const struct wl_data_source_listener type_source_listener = {
+	.target = source_target,
+	.send = source_send_type,
+	.cancelled = source_cancelled,
+};
+
+static void
+offer_offer(void *data, struct wl_data_offer *offer, const char *mime)
+{
+	size_t used = strlen(types);
+
+	snprintf(types + used, sizeof types - used, "%s%s", used ? " " : "",
+		 mime);
+}
+
+static const struct wl_data_offer_listener offer_listener = {
+	.offer = offer_offer,
+};
+
 static void
 device_data_offer(void *data, struct wl_data_device *device,
 		  struct wl_data_offer *offer)
 {
+	types[0] = '\0';
+	wl_data_offer_add_listener(offer, &offer_listener, NULL);
 }
 
 static void
@@ -131,7 +164,7 @@ offer_text(struct harness *h, struct wl_data_device *device, const char *text,
 }
 
 static const char *
-read_selection(struct harness *h)
+read_selection(struct harness *h, const char *type)
 {
 	int fds[2];
 	ssize_t n, got = 0;
@@ -139,7 +172,7 @@ read_selection(struct harness *h)
 	contents[0] = '\0';
 	if (!selection || pipe2(fds, O_CLOEXEC) < 0)
 		return contents;
-	wl_data_offer_receive(selection, TEXT, fds[1]);
+	wl_data_offer_receive(selection, type, fds[1]);
 	close(fds[1]);
 	harness_roundtrip(h);
 	fcntl(fds[0], F_SETFL, O_NONBLOCK);
@@ -157,6 +190,32 @@ read_selection(struct harness *h)
 	return contents;
 }
 
+/* Copies with the offered types and withdraws the source: the keeper must
+ * then offer kept alone, with its data. */
+static void
+check_kept(struct harness *h, struct wl_data_device *device, uint32_t serial,
+	   const char *const *offered, const char *kept)
+{
+	struct wl_data_source *source =
+		wl_data_device_manager_create_data_source(manager);
+
+	sent = false;
+	wl_data_source_add_listener(source, &type_source_listener, NULL);
+	for (int i = 0; offered[i]; i++)
+		wl_data_source_offer(source, offered[i]);
+	wl_data_device_set_selection(device, source, serial);
+	for (int i = 0; i < 200 && !sent; i++)
+		harness_roundtrip(h);
+	CHECK(sent, "the keeper did not copy %s", offered[0]);
+	wl_data_source_destroy(source);
+	harness_roundtrip(h);
+	harness_roundtrip(h);
+	CHECK(strcmp(types, kept) == 0, "a copy of %s is kept as %s, not %s",
+	      offered[0], types, kept);
+	CHECK(strcmp(read_selection(h, kept), kept) == 0,
+	      "the paste of %s got \"%s\"", kept, contents);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -164,6 +223,11 @@ main(int argc, char **argv)
 	struct wl_registry *registry = wl_display_get_registry(h->display);
 	struct harness_window *w;
 	struct wl_data_device *device;
+	static const char *const text_view[] = { "GTK_TEXT_BUFFER_CONTENTS",
+						 "text/plain", TEXT, NULL };
+	static const char *const files[] = { "x-special/mate-copied-files",
+					     TEXT, "text/uri-list", NULL };
+	static const char *const image[] = { "image/png", "image/bmp", NULL };
 	char text[32], copied[32];
 	uint32_t serial = 100;
 
@@ -181,17 +245,21 @@ main(int argc, char **argv)
 
 		snprintf(text, sizeof text, "round %d", round);
 		source = offer_text(h, device, text, serial += 10);
-		CHECK(strcmp(read_selection(h), text) == 0,
+		CHECK(strcmp(read_selection(h, TEXT), text) == 0,
 		      "round %d: the selection reads \"%s\"", round, contents);
 
 		wl_data_source_destroy(source);
 		harness_roundtrip(h);
 		harness_roundtrip(h);
 		snprintf(copied, sizeof copied, "%s", text);
-		CHECK(strcmp(read_selection(h), copied) == 0,
+		CHECK(strcmp(read_selection(h, TEXT), copied) == 0,
 		      "round %d: the keeper's copy reads \"%s\", not \"%s\"",
 		      round, contents, copied);
 	}
+
+	check_kept(h, device, serial += 10, text_view, TEXT);
+	check_kept(h, device, serial += 10, files, files[0]);
+	check_kept(h, device, serial += 10, image, image[0]);
 
 	if (selection)
 		wl_data_offer_destroy(selection);

@@ -54,4 +54,5 @@ diff_files =
   weston/0047-desktop-link-popup-parent-before-constraining.patch,
   weston/0048-drm-clean-up-after-failed-backend.patch,
   weston/0049-desktop-compare-configures-against-acked-state.patch,
-  weston/0050-clipboard-write-to-readers-without-blocking.patch
+  weston/0050-clipboard-write-to-readers-without-blocking.patch,
+  weston/0051-clipboard-keep-text-rather-than-the-first-type.patch
