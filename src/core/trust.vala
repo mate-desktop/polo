@@ -46,6 +46,7 @@ namespace Polo {
             "/usr/bin/xdg-desktop-portal-wlr",
             "/usr/libexec/mate-notification-daemon",
             "/usr/libexec/mate-notification-daemon/mate-notification-daemon",
+            "/usr/lib/mate-notification-daemon/mate-notification-daemon",
             "/usr/local/libexec/mate-notification-daemon",
             "/usr/bin/mate-display-properties",
             "/usr/local/bin/mate-display-properties",
