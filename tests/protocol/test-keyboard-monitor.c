@@ -210,6 +210,8 @@ main(int argc, char **argv)
 	struct harness_window *w;
 	struct reader r;
 	char line[128];
+	char grabs[8192];
+	int n;
 
 	CHECK(argc >= 3, "usage: %s POLO FAKE-ORCA", argv[0]);
 	CHECK(mkdtemp(dir), "mkdtemp: %s", strerror(errno));
@@ -242,8 +244,13 @@ main(int argc, char **argv)
 	wait_logged(h, &r, line);
 	CHECK(window_got(h, KEY_A), "watching took the key from the window");
 
-	snprintf(line, sizeof line, "keygrabs %d %d:0\n", XK_Insert, XK_F12);
-	tell(&r, line);
+	/* More keystrokes than Orca sends; F12 is the last. */
+	n = snprintf(grabs, sizeof grabs, "keygrabs %d ", XK_Insert);
+	for (int i = 0; i < 600; i++)
+		n += snprintf(grabs + n, sizeof grabs - n, "%d:0,",
+			      0x1000100 + i);
+	snprintf(grabs + n, sizeof grabs - n, "%d:0\n", XK_F12);
+	tell(&r, grabs);
 	wait_logged(h, &r, "keygrabs ok");
 
 	harness_key(h, KEY_INSERT, true);

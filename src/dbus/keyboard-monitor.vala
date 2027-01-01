@@ -19,7 +19,8 @@ namespace Polo.Dbus {
         private const string GNOME_A11Y = "org.gnome.desktop.a11y.applications";
         private const string MATE_AT_VISUAL = "org.mate.applications-at-visual";
         private const int64 DOUBLE_PRESS_MS = 500;
-        private const uint MAX_GRABS = 256;
+        /* Orca sends more than 256: libatspi adds each keystroke with Num Lock, Caps Lock and both. */
+        private const uint MAX_GRABS = 4096;
 
         private class Keystroke {
             public uint32 keysym;
