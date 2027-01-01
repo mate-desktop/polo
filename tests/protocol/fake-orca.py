@@ -6,13 +6,15 @@ libatspi's a11y manager device uses it, for test-keyboard-monitor.
 
   orca LOG
 
-It takes org.gnome.Orca.KeyboardMonitor and watches the keyboard, then reads
-commands from stdin, one a line: grab, ungrab, watch, unwatch,
+It takes org.gnome.Orca.KeyboardMonitor, unless its program is called
+"nameless", and watches the keyboard, then reads commands from stdin, one a
+line: grab, ungrab, watch, unwatch,
 "keygrabs MODIFIER,... KEYSYM:MASK,..." (either list may be "-"), quit.
 LOG gets "watch ok" or "watch denied", "<command> ok|denied" and one
 "key RELEASED STATE KEYSYM UNICHAR KEYCODE" line for each KeyEvent.
 """
 
+import os
 import sys
 
 from gi.repository import Gio, GLib
@@ -25,9 +27,10 @@ log = open(sys.argv[1], "a", buffering=1)
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 loop = GLib.MainLoop()
 
-bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-              "RequestName", GLib.Variant("(su)", ("org.gnome.Orca.KeyboardMonitor", 0)),
-              None, Gio.DBusCallFlags.NONE, -1, None)
+if os.path.basename(sys.argv[0]) != "nameless":
+    bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                  "RequestName", GLib.Variant("(su)", ("org.gnome.Orca.KeyboardMonitor", 0)),
+                  None, Gio.DBusCallFlags.NONE, -1, None)
 
 
 def call(method, args=None):

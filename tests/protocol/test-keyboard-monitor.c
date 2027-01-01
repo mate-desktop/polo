@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * org.freedesktop.a11y.KeyboardMonitor on a private session bus, with
- * fake-orca.py as the screen reader (copied as "orca", or "notorca"):
- * only orca with the screen reader turned on may use it; a watching reader
+ * fake-orca.py as the screen reader (copied as "reader", or "nameless"):
+ * only the owner of Orca's bus name may use it, whatever its program is
+ * called, and only while the screen reader is turned on; a watching reader
  * sees keys the window still gets; a grabbed modifier takes itself and every
  * key pressed with it, a lone press is dropped and a second one passes; a
  * grabbed keystroke and a full grab keep keys from the window; and when the
@@ -221,17 +222,17 @@ main(int argc, char **argv)
 	w = harness_window_create(h, 300, 200, "typing");
 	harness_wait_frame(h, w->surface);
 
-	r = start_reader(argv[2], "notorca");
-	wait_logged(h, &r, "watch denied");
-	stop_reader(&r);
-
-	r = start_reader(argv[2], "orca");
+	r = start_reader(argv[2], "reader");
 	wait_logged(h, &r, "watch denied");
 	stop_reader(&r);
 
 	harness_set_setting(h, "org.gnome.desktop.a11y.applications",
 			    "screen-reader-enabled", "true");
-	r = start_reader(argv[2], "orca");
+	r = start_reader(argv[2], "nameless");
+	wait_logged(h, &r, "watch denied");
+	stop_reader(&r);
+
+	r = start_reader(argv[2], "reader");
 	wait_logged(h, &r, "watch ok");
 
 	window_got(h, 0);

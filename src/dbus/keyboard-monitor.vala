@@ -5,8 +5,9 @@
  * org.freedesktop.a11y.KeyboardMonitor, as GNOME's mutter offers it: on
  * Wayland, Orca (libatspi's a11y manager device) sees keys and takes its own
  * commands through it. It hands every keystroke to its client, so it answers
- * only the screen reader: a caller that owns org.gnome.Orca.KeyboardMonitor,
- * runs a root-owned orca program, while the screen reader is turned on.
+ * only the screen reader: a caller that owns org.gnome.Orca.KeyboardMonitor
+ * while the screen reader is turned on. The bus name decides, as in mutter
+ * and KWin: Orca may replace its command line, which then names no program.
  */
 
 namespace Polo.Dbus {
@@ -96,29 +97,6 @@ namespace Polo.Dbus {
             return false;
         }
 
-        private static bool runs_orca (uint32 pid) {
-            uint8[] raw;
-            try {
-                GLib.FileUtils.get_data ("/proc/%u/cmdline".printf (pid), out raw);
-            } catch (GLib.FileError e) {
-                return false;
-            }
-            string[] args = {};
-            int start = 0;
-            for (int i = 0; i < raw.length && args.length < 3; i++) {
-                if (raw[i] == 0) {
-                    args += (string) raw[start:i];
-                    start = i + 1;
-                }
-            }
-            for (int i = 0; i < args.length && i < 2; i++) {
-                if (GLib.Path.get_basename (args[i]) == "orca") {
-                    return CommandLine.test_mode || Policy.TrustRules.root_owned_file (args[i]);
-                }
-            }
-            return false;
-        }
-
         private async bool authorized (string sender) {
             try {
                 var reply = yield connection.call ("org.freedesktop.DBus", "/org/freedesktop/DBus",
@@ -128,16 +106,7 @@ namespace Polo.Dbus {
                                                    null);
                 string name_owner;
                 reply.get ("(s)", out name_owner);
-                if (name_owner != sender) {
-                    return false;
-                }
-                reply = yield connection.call ("org.freedesktop.DBus", "/org/freedesktop/DBus",
-                                               "org.freedesktop.DBus", "GetConnectionUnixProcessID",
-                                               new GLib.Variant ("(s)", sender), new GLib.VariantType ("(u)"),
-                                               GLib.DBusCallFlags.NONE, 2000, null);
-                uint32 pid;
-                reply.get ("(u)", out pid);
-                return runs_orca (pid) && screen_reader_on ();
+                return name_owner == sender && screen_reader_on ();
             } catch (GLib.Error e) {
                 return false;
             }
